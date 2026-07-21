@@ -1,0 +1,45 @@
+### ==============================================================================
+### VARIABLES GLOBALES DEL MÓDULO — LEALTAD (estrellas y premios)
+### ==============================================================================
+@baseUrl = http://localhost:5000/apis/v1
+
+### ==============================================================================
+### LOGIN (ejecútalo PRIMERO: el token se captura automáticamente)
+### ==============================================================================
+# @name login
+POST {{baseUrl}}/users/login
+Content-Type: application/json
+
+{
+    "email": "juan@email.com",
+    "password": "12345678"
+}
+
+###
+@token = {{login.response.body.data.token}}
+
+### Ver el catálogo público de premios disponibles para cambiar por estrellas
+GET {{baseUrl}}/loyalty/rewards
+
+###
+
+### Procesar el canje de una recompensa (resta estrellas y crea el cupón)
+POST {{baseUrl}}/loyalty/redeem
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "reward_id": "rw2"
+}
+
+###
+
+### Historial de transacciones de estrellas (ganadas y gastadas)
+GET {{baseUrl}}/loyalty/history
+Authorization: Bearer {{token}}
+
+###
+
+### Ver "Mis canjes" (premios canjeados por el usuario)
+GET {{baseUrl}}/loyalty/redemptions
+Authorization: Bearer {{token}}

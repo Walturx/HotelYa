@@ -1,0 +1,110 @@
+### ==============================================================================
+### VARIABLES GLOBALES DEL MÓDULO
+### ==============================================================================
+@baseUrl = http://localhost:5000/apis/v1
+
+### ==============================================================================
+### LOGIN (ejecútalo PRIMERO: token y refresh_token se capturan automáticamente)
+### ==============================================================================
+# @name login
+POST {{baseUrl}}/users/login
+Content-Type: application/json
+
+{
+    "email": "juan@email.com",
+    "password": "12345678"
+}
+
+###
+# Tokens capturados automáticamente de la respuesta del login de arriba
+@token = {{login.response.body.data.token}}
+@refreshToken = {{login.response.body.data.refresh_token}}
+
+### Renovar el ACCESS token usando el REFRESH token (sin volver a loguear)
+POST {{baseUrl}}/auth/refresh
+Authorization: Bearer {{refreshToken}}
+
+###
+
+### Registrar un nuevo usuario
+POST {{baseUrl}}/users/register
+Content-Type: application/json
+
+{
+    "email": "carlos_flutter_456@example.com",
+    "password": "mi_password_segura",
+    "name": "Carlos",
+    "lastname": "Mendoza",
+    "phone": "+51999888777",
+    "nationality": "Peruano",
+    "stars_available": 100
+}
+
+###
+
+### Iniciar sesión (Login) — usuario carlos recién registrado
+### OJO: este bloque NO actualiza {{token}}. El {{token}} lo fija SOLO el bloque
+### "LOGIN" de arriba (# @name login, juan). Este es solo para comprobar el login de carlos.
+POST {{baseUrl}}/users/login
+Content-Type: application/json
+
+{
+    "email": "carlos_flutter_45@example.com",
+    "password": "mi_password_segura"
+}
+
+###
+
+### Validar vigencia del Token (Usado por interceptores de sesión en Flutter)
+GET {{baseUrl}}/users/validate-token
+Authorization: Bearer {{token}}
+
+###
+
+### Obtener mis datos de perfil completos
+GET {{baseUrl}}/users/me
+Authorization: Bearer {{token}}
+
+###
+
+### Actualizar datos del perfil (Cambiar a PUT)
+PUT {{baseUrl}}/users/profile
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "lastname": "Mendoza Silva",
+    "phone": "+51900111222"
+}
+
+###
+
+### Recuperar Contraseña — PASO 1: pedir el código (devuelve reset_token para pruebas)
+# @name forgot
+POST {{baseUrl}}/users/forgot-password
+Content-Type: application/json
+
+{
+    "email": "juan@email.com"
+}
+
+###
+
+### Restablecer Contraseña — PASO 2: usar el código del paso anterior (se toma solo)
+POST {{baseUrl}}/users/reset-password
+Content-Type: application/json
+
+{
+    "email": "juan@email.com",
+    "token": "Cambiar por el token que da el anterior endpoint",
+    "new_password": "12345678"
+}
+
+###
+
+### Cerrar sesión (Logout - Envía token actual a la lista negra)
+### DISPARA ESTO AL FINAL: revoca {{token}}. Después de esto, /me, /validate-token,
+### /profile, etc. darán 401 con ese token (es lo correcto). Para seguir probando,
+### vuelve a ejecutar el bloque "LOGIN" de arriba y {{token}} se renueva solo.
+POST {{baseUrl}}/users/logout
+Authorization: Bearer {{token}}
